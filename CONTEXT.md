@@ -69,6 +69,9 @@ section, the chosen biome and the primary action. Dark theme only.
   Three pieces of view-only state are deliberately **not** persisted: the first-visit tile
   selection (you pick a tile, then confirm with Continue), which overview rows are
   expanded on phone, and the gather search text.
+- `render()` redraws every section, except when only the picks changed (a + or −): then
+  `renderPicks()` swaps the steppers, the picked-row highlight and the gather head and result, and
+  leaves every other node. A full redraw at Deep North is over 9 000 nodes.
 - `app.js` sets `ready` on `<html>` after the first render. Until then `style.css` keeps the nav
   invisible (visibility, so nothing moves), and a notice in `main` says the planner did not load if
   `ready` has not come after 3 s.
