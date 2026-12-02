@@ -436,6 +436,18 @@ function buildIcon(id: string): string {
   }
 }
 
+/**
+ * A stepper that can be built again on its own. A + or − changes nothing but the counts, and the
+ * page holds over 9 000 nodes at Deep North, so redrawing all of it for one click took most of a
+ * second on a phone. renderPicks() swaps the steppers instead.
+ */
+const remake = new WeakMap<Element, () => HTMLElement>();
+function live(make: () => HTMLElement): HTMLElement {
+  const el = make();
+  remake.set(el, () => live(make));
+  return el;
+}
+
 /** add (+1) or remove (-1) one craft of each food in the combo */
 function stepCombo(c: Combo, dir: 1 | -1): void {
   const picks = { ...state.picks };
@@ -448,6 +460,9 @@ function stepCombo(c: Combo, dir: 1 | -1): void {
 }
 /** − N +, where N is how many full rounds of this trio the gather list holds */
 function comboStepper(c: Combo): HTMLElement {
+  return live(() => comboStepperNow(c));
+}
+function comboStepperNow(c: Combo): HTMLElement {
   const n = Math.min(...c.foods.map((f) => Math.floor((state.picks[f.name] ?? 0) / snap(f, 1))));
   // name the trio: the page holds dozens of these steppers, and "Add one round" alone says not which
   const of = `of ${new Intl.ListFormat('en').format(c.foods.map((f) => f.name))}`;
@@ -685,6 +700,9 @@ function addPick(it: Item, crafts: number): void {
   update({ picks });
 }
 function stepper(it: Item): HTMLElement {
+  return live(() => stepperNow(it));
+}
+function stepperNow(it: Item): HTMLElement {
   const n = state.picks[it.name] ?? 0;
   const step = portionStep(it);
   return h(
@@ -718,6 +736,9 @@ function stepper(it: Item): HTMLElement {
 }
 /** − N + for one dish in the overview, same look as the combo stepper; N is portions */
 function rowStepper(it: Item): HTMLElement {
+  return live(() => rowStepperNow(it));
+}
+function rowStepperNow(it: Item): HTMLElement {
   const n = state.picks[it.name] ?? 0;
   const step = portionStep(it);
   return h(
@@ -732,7 +753,7 @@ function pickRow(it: Item): HTMLElement {
   const sIcon = stationIcon(it.recipe?.station);
   return h(
     'div',
-    { class: `row${(state.picks[it.name] ?? 0) > 0 ? ' picked' : ''}`, 'data-search': `${it.name} ${stationLine(it)} ${it.mead?.effect ?? ''}`.toLowerCase() },
+    { class: `row${(state.picks[it.name] ?? 0) > 0 ? ' picked' : ''}`, 'data-name': it.name, 'data-search': `${it.name} ${stationLine(it)} ${it.mead?.effect ?? ''}`.toLowerCase() },
     h(
       'div',
       { class: 'meta' },
@@ -767,7 +788,8 @@ function craftText(s: CraftStep): string {
   if (s.portions !== s.makes) return `${s.makes} feast${s.makes > 1 ? 's' : ''} = ${s.portions} portions`;
   return s.crafts === s.makes ? `${s.crafts}` : `${s.crafts} craft${s.crafts > 1 ? 's' : ''} → ${s.makes}`;
 }
-function renderGather(): void {
+/** the two parts of the gather list that a pick changes: the head line and the right-hand result */
+function gatherParts(): [HTMLElement, HTMLElement] {
   const active = shownPicks();
   const picked = Object.entries(active);
   const hidden = Object.values(state.picks).filter((n) => n > 0).length - picked.length;
@@ -778,10 +800,7 @@ function renderGather(): void {
     const b = getItem(name).biome;
     rawByBiome.set(b, [...(rawByBiome.get(b) ?? []), [name, n]]);
   }
-  const visFoods = visibleFoods().sort((a, b) => biomeRank(b.biome) - biomeRank(a.biome) || total(b) - total(a));
-  const visMeads = visibleMeads().sort((a, b) => biomeRank(b.biome) - biomeRank(a.biome) || a.name.localeCompare(b.name));
-  replace(
-    'gather',
+  return [
     h(
       'div',
       { class: 'head' },
@@ -796,6 +815,47 @@ function renderGather(): void {
       picked.length + hidden > 0 &&
         h('span', { class: 'controls right' }, h('button', { class: 'small danger', onclick: () => update({ picks: {} }) }, ic('ui-clear', 'ic-14'), 'Clear')),
     ),
+    h(
+      'div',
+      { class: 'result' },
+      h('div', { class: 'colhead' }, 'Raw resources'),
+      picked.length === 0
+        ? h('div', { class: 'empty' }, 'Nothing picked yet. Use + on a dish or mead, or on a combo under Best food.')
+        : [
+            ...[...rawByBiome.entries()]
+              .sort((a, b) => biomeRank(a[0]) - biomeRank(b[0]))
+              .map(([b, list]) =>
+                h(
+                  'div',
+                  { class: 'resgroup' },
+                  h('div', { class: 'gh' }, ic(biomeIcon(b), 'ic-17'), h('h3', {}, b), h('span', { class: 'cnt' }, `${list.length} item${list.length > 1 ? 's' : ''}`)),
+                  ...list.map(([name, n]) =>
+                    h(
+                      'div',
+                      { class: 'item' },
+                      h('div', { class: 'meta' }, h('div', { class: 'nm' }, name), h('div', { class: 'src' }, getItem(name).source ?? '')),
+                      h('span', { class: 'amt' }, String(n)),
+                    ),
+                  ),
+                ),
+              ),
+            h(
+              'div',
+              { class: 'card craft' },
+              h('div', { class: 'colhead', style: 'margin-bottom:10px' }, 'Crafting order'),
+              ...g.steps.map((s) => h('div', { class: 'step' }, h('span', {}, s.name, h('span', { class: 'st' }, ` · ${s.station}`)), h('b', {}, craftText(s)))),
+            ),
+          ],
+    ),
+  ];
+}
+function renderGather(): void {
+  const [head, result] = gatherParts();
+  const visFoods = visibleFoods().sort((a, b) => biomeRank(b.biome) - biomeRank(a.biome) || total(b) - total(a));
+  const visMeads = visibleMeads().sort((a, b) => biomeRank(b.biome) - biomeRank(a.biome) || a.name.localeCompare(b.name));
+  replace(
+    'gather',
+    head,
     h(
       'p',
       { class: 'lede' },
@@ -824,38 +884,7 @@ function renderGather(): void {
         h('div', { class: 'colhead', style: 'margin-top:20px' }, 'Meads'),
         h('div', { class: 'list' }, ...visMeads.map(pickRow)),
       ),
-      h(
-        'div',
-        { class: 'result' },
-        h('div', { class: 'colhead' }, 'Raw resources'),
-        picked.length === 0
-          ? h('div', { class: 'empty' }, 'Nothing picked yet. Use + on a dish or mead, or on a combo under Best food.')
-          : [
-              ...[...rawByBiome.entries()]
-                .sort((a, b) => biomeRank(a[0]) - biomeRank(b[0]))
-                .map(([b, list]) =>
-                  h(
-                    'div',
-                    { class: 'resgroup' },
-                    h('div', { class: 'gh' }, ic(biomeIcon(b), 'ic-17'), h('h3', {}, b), h('span', { class: 'cnt' }, `${list.length} item${list.length > 1 ? 's' : ''}`)),
-                    ...list.map(([name, n]) =>
-                      h(
-                        'div',
-                        { class: 'item' },
-                        h('div', { class: 'meta' }, h('div', { class: 'nm' }, name), h('div', { class: 'src' }, getItem(name).source ?? '')),
-                        h('span', { class: 'amt' }, String(n)),
-                      ),
-                    ),
-                  ),
-                ),
-              h(
-                'div',
-                { class: 'card craft' },
-                h('div', { class: 'colhead', style: 'margin-bottom:10px' }, 'Crafting order'),
-                ...g.steps.map((s) => h('div', { class: 'step' }, h('span', {}, s.name, h('span', { class: 'st' }, ` · ${s.station}`)), h('b', {}, craftText(s)))),
-              ),
-            ],
-      ),
+      result,
     ),
   );
   filterGather();
@@ -945,18 +974,37 @@ function restoreFocus(k: FocusKey | null): void {
   (same[k.nth] as HTMLElement | undefined)?.focus({ preventScroll: true });
 }
 
+/** a change to the picks alone: new steppers, row highlights, gather head and result; every other node stays */
+function renderPicks(): void {
+  for (const el of document.querySelectorAll('main .stepper')) {
+    const make = remake.get(el);
+    if (make) el.replaceWith(make());
+  }
+  for (const row of document.querySelectorAll<HTMLElement>('#gather .list .row')) row.classList.toggle('picked', (state.picks[row.dataset.name ?? ''] ?? 0) > 0);
+  const [head, result] = gatherParts();
+  document.querySelector('#gather > .head')?.replaceWith(head);
+  document.querySelector('#gather .result')?.replaceWith(result);
+}
+
+/** everything the page is drawn from except the picks, as of the last full draw */
+let drawn = '';
 function render(): void {
   const focus = focusKey();
   closePopover();
-  renderBiome();
-  renderPicker();
-  renderBadge();
-  if (state.biome !== null) {
-    renderBest();
-    renderOverview();
-    renderGather();
-    renderResources();
+  const key = JSON.stringify([{ ...state, picks: null }, pickerChoice]);
+  if (key === drawn && state.biome !== null) renderPicks();
+  else {
+    renderBiome();
+    renderPicker();
+    if (state.biome !== null) {
+      renderBest();
+      renderOverview();
+      renderGather();
+      renderResources();
+    }
   }
+  drawn = key;
+  renderBadge();
   restoreFocus(focus);
 }
 render();

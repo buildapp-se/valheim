@@ -680,6 +680,29 @@ check('a save in another tab shows here, so the next click does not overwrite it
   assert.deepEqual(saved().picks, { Raspberries: 1, Honey: 1 });
   click(button('Clear', $('#gather')));
 });
+check('a + redraws only what the pick changes: steppers, gather head and totals', () => {
+  const kept = ['#overview tbody tr', '#best .combo', '#resources .resgrid', '#gather .list .row', '#gather input.search', '#biome-control select'].map((s) => [s, $(s)]);
+  const food = comboNames($('#best .combo'))[0];
+  click(button('Add one round', $('#best .combo')));
+  click(button('Add 1 Honey', gatherRow('Honey')));
+  for (const [sel, node] of kept) assert.ok($(sel) === node, `${sel} was rebuilt`);
+  // and what it changes is all there, the same as a page drawn from scratch
+  assert.equal(text($('#best .combo .count')), '1');
+  assert.equal(text($('.count', rows()[overviewNames().indexOf(food)])), String(saved().picks[food]));
+  assert.equal($('input', gatherRow('Honey')).value, String(saved().picks.Honey));
+  assert.equal(gatherRow('Honey').className, 'row picked');
+  assert.equal($('#gather-badge').textContent, String(Object.keys(saved().picks).length));
+  assert.equal(totals().Honey, saved().picks.Honey);
+  const html = $('main').innerHTML;
+  toggle('best', 'Include feasts'); // anything but a pick redraws every section
+  toggle('best', 'Include feasts');
+  assert.ok($('#overview tbody tr') !== kept[0][1]);
+  assert.equal($('main').innerHTML, html);
+  click(button('Clear', $('#gather')));
+  assert.equal(gatherRow('Honey').className, 'row');
+  assert.equal(text($('#best .combo .count')), '0');
+  assert.equal($('#gather-badge').hidden, true);
+});
 check('the footer privacy summary carries the same date and version as privacy.html', () => {
   const full = /Last updated ([^<]+?) &middot; Version ([\d.]+)/.exec(readFileSync(new URL('./privacy.html', import.meta.url), 'utf8'));
   assert.equal(text($('#privacy p')), `Last updated ${full[1]}, version ${full[2]}.`);
