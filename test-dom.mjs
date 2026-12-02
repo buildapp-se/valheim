@@ -197,6 +197,9 @@ check('six builds, top combos by formula, stat slots in fixed order', () => {
   assert.deepEqual(builds().map((b) => text($('h3', b))), ['Max health', 'Max stamina', 'Max eitr', 'Warrior', 'Mage', 'Max total']);
   assert.deepEqual(builds().map((b) => icon($('.title svg', b))), ['#icon-health', '#icon-stamina', '#icon-eitr', '#icon-total', '#icon-eitr', '#icon-total']);
   assert.equal(text($('.hint', build('Max health'))), 'Shield and stagger. Health only.');
+  const hints = builds().map((b) => text($('.hint', b)));
+  for (const hint of hints) assert.match(hint, /^[A-Z].{15,}\.$/, 'every build says what it is for');
+  assert.equal(new Set(hints).size, 6);
   for (const b of builds()) assert.equal($$('.combo', b).length, 5);
   const top = $('.combo', build('Max health'));
   assert.deepEqual(comboNames(top), ['Cooked boar meat', 'Cooked deer meat', 'Grilled neck tail']);
