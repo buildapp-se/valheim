@@ -1,5 +1,6 @@
 import { ITEMS } from './data.js';
 import {
+  BASE,
   BIOMES,
   BUILDS,
   bestCombos,
@@ -229,6 +230,10 @@ function statSlots(s: { health: number; stamina: number; eitr: number; healing: 
   );
 }
 
+/** the trio's sum on top of the player's own base: the numbers the game shows */
+const inGame = (s: { health: number; stamina: number }): HTMLElement =>
+  h('div', { class: 'you' }, `You: ${BASE.health} + ${s.health} = ${BASE.health + s.health} health · ${BASE.stamina} + ${s.stamina} = ${BASE.stamina + s.stamina} stamina`);
+
 /** why a dish doesn't step by 1; null for ordinary dishes */
 function stepNote(it: Item): string | null {
   const y = it.recipe?.yield ?? 1;
@@ -414,6 +419,7 @@ function renderBest(): void {
                   { class: 'combo' },
                   h('div', { class: 'foods' }, ...c.foods.map((f) => [foodChip(f), unverifiedMark(f)])),
                   h('div', { class: 'row2' }, statSlots(c.sum), comboStepper(c)),
+                  inGame(c.sum),
                   bars(c.sum, MAX_TOTAL * 3, MAX_REGEN * 3),
                 ),
               ),
@@ -562,7 +568,7 @@ function renderOverview(): void {
         h(
           'tr',
           {},
-          h('td', { class: 'name' }, h('div', { class: 'rowname' }, ...c.foods.map((f) => [foodChip(f), unverifiedMark(f)]))),
+          h('td', { class: 'name' }, h('div', { class: 'rowname' }, ...c.foods.map((f) => [foodChip(f), unverifiedMark(f)])), inGame(c.sum)),
           h('td', { class: 'col-bars' }, bars(c.sum, MAX_TOTAL * 3, MAX_REGEN * 3)),
           h('td', { class: 'n num h' }, String(c.sum.health)),
           h('td', { class: 'n num s' }, String(c.sum.stamina)),

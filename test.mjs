@@ -2,7 +2,7 @@
 // Prints one line per check on failure; exits non-zero if anything fails.
 import assert from 'node:assert/strict';
 import { ITEMS } from './dist/data.js';
-import { BIOMES, BUILDS, NotFoundError, allItems, bestCombos, biomeRank, gather, getItem, isRaw, loadItems, portionStep, rawMaterials, snap, sumOf } from './dist/model.js';
+import { BASE, BIOMES, BUILDS, NotFoundError, allItems, bestCombos, biomeRank, gather, getItem, isRaw, loadItems, portionStep, rawMaterials, snap, sumOf } from './dist/model.js';
 
 // a second copy of the module, never loaded: getItem must fail cleanly before loadItems
 const fresh = await import('./dist/model.js?fresh');
@@ -108,6 +108,12 @@ check('max eitr at Ashlands is 270 (wiki)', () => {
 check('warrior score punishes imbalance', () => {
   const w = BUILDS.find((b) => b.id === 'warrior');
   assert.ok(w.score({ health: 150, stamina: 150, eitr: 0 }) > w.score({ health: 250, stamina: 60, eitr: 0 }));
+});
+check('base stats are 25 health and 50 stamina, and no build score counts them', () => {
+  assert.deepEqual(BASE, { health: 25, stamina: 50 });
+  // Honey + Mushroom + Raspberries is 30 health, 70 stamina: the scores are the foods alone
+  const s = sumOf([getItem('Honey'), getItem('Mushroom'), getItem('Raspberries')]);
+  assert.deepEqual(BUILDS.map((b) => b.score(s)), [30, 70, 0, 60, 60, 100]);
 });
 check('sumOf takes the shortest duration', () => {
   assert.equal(sumOf([getItem('Raspberries'), getItem('Serpent stew')]).duration, 600);

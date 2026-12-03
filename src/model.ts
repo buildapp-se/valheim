@@ -145,6 +145,9 @@ export function gather(picks: Record<string, number>): GatherList {
   return { raw, steps };
 }
 
+/** what the player has on an empty stomach; the three foods add to it (eitr starts at 0). Display only: build scores leave it out, it is the same for every combo */
+export const BASE = { health: 25, stamina: 50 } as const;
+
 // ---- builds -----------------------------------------------------------------
 
 export interface Sum {

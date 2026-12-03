@@ -205,6 +205,8 @@ check('six builds, top combos by formula, stat slots in fixed order', () => {
   assert.deepEqual(comboNames(top), ['Cooked boar meat', 'Cooked deer meat', 'Grilled neck tail']);
   assert.deepEqual($$('.sum .n', top).map(text), ['90', '30', '0', '120', '+6/tick', '20:00']);
   assert.deepEqual($$('.sum .n', top).map((s) => s.title), ['Health', 'Stamina', 'Eitr', 'Total', 'Health per tick', 'Duration']);
+  assert.equal(text($('.you', top)), 'You: 25 + 90 = 115 health · 50 + 30 = 80 stamina');
+  assert.equal($$('#best .you').length, 30, 'one line per combo');
   assert.deepEqual(comboNames($('.combo', build('Max stamina'))), ['Honey', 'Mushroom', 'Raspberries']);
   assert.equal(text($('.sum .d', $('.combo', build('Max stamina')))), '10:00');
   assert.deepEqual($$('.sum .n', top).map((s) => s.className), ['n h', 'n s', 'n e', 'n t', 'n r', 'n d']);
@@ -391,6 +393,7 @@ check('Combos: the top three-food sums for the clicked column', () => {
   assert.deepEqual(comboNames(rows()[0]), ['Cooked boar meat', 'Cooked deer meat', 'Honey']);
   assert.deepEqual($$('td.num', rows()[0]).map(text), ['73', '57', '0', '130', '5', '15:00']);
   assert.equal(text($('td.ing', rows()[0])), 'No cauldron');
+  assert.equal(text($('.you', rows()[0])), 'You: 25 + 73 = 98 health · 50 + 57 = 107 stamina');
   assert.equal(text($$('#overview th')[8]), 'Station');
   sortBy('health');
   assert.deepEqual(comboNames(rows()[0]), ['Cooked boar meat', 'Cooked deer meat', 'Grilled neck tail']);

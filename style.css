@@ -427,6 +427,7 @@ td .mark, .chip + .mark, .rowname .mark { width: 28px; height: 28px; }
 .combo { border-top: 1px solid var(--line); padding-top: var(--s-3); display: flex; flex-direction: column; gap: 10px; }
 .combo .foods { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 @media (max-width: 900px) { .combo .foods { flex-wrap: wrap; } .combo .chip { white-space: normal; } }
+.you { font-family: var(--font-num); font-size: 13px; color: var(--ink-3); }
 .combo .row2 { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
 .combo .row2 .stepper { margin-left: auto; }
 @media (max-width: 900px) { .combo .row2 .stepper { margin-left: 0; width: 100%; height: calc(var(--tap-h) + 2px); } .combo .row2 .stepper button { flex: 0 0 56px; width: auto; } .combo .row2 .stepper .count { flex: 1; } }
