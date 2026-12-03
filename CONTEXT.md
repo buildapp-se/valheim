@@ -7,8 +7,8 @@ Static web app at `buildapp.se/valheim/` for picking Valheim food. Listed last o
 - **Biome gate.** First visit asks for the highest biome reached. Everything from later biomes is hidden: foods, meads, resources, combos. Header has "Next biome" (one step) and "Show all".
 - **Best food.** Top 5 three-food combos per build, from dishes whose whole ingredient tree is ticked in Resources. Feasts behind a toggle, default off.
 - **Overview.** Every food with a stacked bar (red health, yellow stamina, blue eitr) and a thin green hp/tick bar. Column headers sort: first click biggest first (Food A to Z), second click flips. Station sorts by the level number in the station name, none counts as 0. "Per biome" (default on) sorts inside biome groups, highest biome first; off gives one flat list with a biome tag. "Combos" switches to the top 30 three-food sums for the clicked column; Food and Station order the top 30 by total.
-- **Best-food cards** show health, stamina, eitr, total, hp/tick and duration per combo.
-- **Gather list.** Dishes and meads counted in portions, one per thing you eat. Steppers move in whole crafts: a dish that makes 3 per craft steps by 3, a feast by 10 (one placed feast serves 10, wiki Feast page). The big buttons are five crafts, the in-game shift-click. Dishes that do not step by 1 carry an i tooltip explaining why. Meads show their effect in small text on the name line and "Mead ketill + Fermenter: ingredients" on the second line. A search field above the list filters dishes and meads on name, station, ingredients and mead effect. Output: raw resources grouped by biome with source, plus crafting order, feasts shown as feasts = portions. A pick whose row is hidden (feasts off, a resource unticked, a lower biome) stays saved but counts nowhere, not in the totals and not in the nav badge; the head says how many are hidden, and they come back when the row does.
+- **Best-food cards** show health, stamina, eitr, total, hp/tick and duration per combo. Under them, and on every row in Combos mode, a line adds the player's own base: "You: 25 + 225 = 250 health · 50 + 73 = 123 stamina". Build scores do not count the base.
+- **Gather list.** Dishes and meads counted in portions, one per thing you eat. Steppers move in whole crafts: a dish that makes 3 per craft steps by 3, a feast by 10 (one placed feast serves 10, wiki Feast page). The big buttons are five crafts, the in-game shift-click. Dishes that do not step by 1 carry an i tooltip explaining why. Meads show their effect in small text on the name line and "Mead ketill + Fermenter: ingredients" on the second line. A search field above the list filters dishes and meads on name, station, ingredients and mead effect. Output: raw resources grouped by biome with source, plus crafting order, feasts shown as feasts = portions. Every row under Raw resources and Crafting order has a "have" field: what you already hold is taken off that row and off everything under it (flour in the chest lowers the barley). A covered row stays at 0. Clear empties the picks, not what you have. A pick whose row is hidden (feasts off, a resource unticked, a lower biome) stays saved but counts nowhere, not in the totals and not in the nav badge; the head says how many are hidden, and they come back when the row does.
 - **Resources.** Checklist of raw resources up to your biome, all ticked by default, each with a one-line source. An unticked resource hides every dish and mead that needs it, anywhere in its recipe tree, from every section.
 - **Combo stepper.** Each combo shows `− N +`: plus adds one craft of each of its three foods to the gather list, N is how many full rounds the list holds.
 
@@ -61,7 +61,7 @@ section, the chosen biome and the primary action. Dark theme only.
 ## Architecture
 
 - Vanilla TypeScript, `strict`, compiled by `tsc` to `dist/`. No framework, no bundler, no backend.
-- `src/model.ts`: types, recipe expansion (`gather`), scoring (`BUILDS`, `bestCombos`). No DOM, so `test.mjs` runs it in node.
+- `src/model.ts`: types, recipe expansion (`gather`), scoring (`BUILDS`, `bestCombos`), the player's base stats (`BASE`). No DOM, so `test.mjs` runs it in node.
 - `src/ui.ts`: presentation helpers only — icon refs, the station/biome icon maps, the `h()` DOM
   builder and the single popover used by the info and warning marks.
 - `src/data.ts`: every item. One `Item` is a raw resource (`source`), a crafted intermediate (`recipe`), a food (`food`, optionally with `recipe`) or a mead (`mead` + `recipe`). Material names must match an item name exactly.
@@ -69,7 +69,7 @@ section, the chosen biome and the primary action. Dark theme only.
   Three pieces of view-only state are deliberately **not** persisted: the first-visit tile
   selection (you pick a tile, then confirm with Continue), which overview rows are
   expanded on phone, and the gather search text.
-- `render()` redraws every section, except when only the picks changed (a + or −): then
+- `render()` redraws every section, except when only the picks (a + or −) or the "have" numbers changed: then
   `renderPicks()` swaps the steppers, the picked-row highlight and the gather head and result, and
   leaves every other node. A full redraw at Deep North is over 9 000 nodes.
 - `app.js` sets `ready` on `<html>` after the first render. Until then `style.css` keeps the nav
@@ -78,6 +78,7 @@ section, the chosen biome and the primary action. Dark theme only.
 - Station strings are compound (`Cauldron (7) + Stone oven`, `Mead ketill + Fermenter`), so
   `stationIcon()` matches the **primary** station at the start of the string.
 - Deploy: GitHub Actions builds, runs `npm test`, publishes `index.html`, `privacy.html`, `style.css`, `dist/*.js`, `icons/*.png` and `fonts/*.woff2` to Pages. A failing check blocks the deploy.
+- `wiki-check.mjs` (`npm run wiki`) compares `src/data.ts` with the wiki's Food and Mead tables: which rows exist, biome, stats, duration, items per craft, feast or not, ingredients, mead batch size and cooldown. Not stations, not mead effect wording. It changes nothing. `.github/workflows/wiki-check.yml` runs it on the 2nd of every month and opens an issue on a difference, or comments on the one already open. If the wiki cannot be read or its tables change shape the run fails and no issue is opened.
 
 ```mermaid
 graph LR
@@ -110,7 +111,7 @@ graph LR
 - Frontend: vanilla TypeScript and DOM, no framework, no bundler
 - Code: TypeScript strict, compiled by `tsc` to `dist/`
 - Data: `src/data.ts`, taken from the weirdgloop wiki, state in localStorage, no backend
-- Tests: `npm test` (`tsc`, `node test.mjs` for data and model, `node test-dom.mjs` for the page: the compiled app run against `index.html` in linkedom and driven by clicks)
+- Tests: `npm test` (`tsc`, `node test.mjs` for data and model, `node test-dom.mjs` for the page: the compiled app run against `index.html` in linkedom and driven by clicks, `node wiki-check.mjs --self` for the wiki parser, no network)
 - CI: GitHub Actions runs the tests and publishes to Pages; a failing check blocks the deploy
 - Hosting: GitHub Pages, buildapp.se/valheim
 
@@ -121,6 +122,8 @@ Source: the Food and Mead tables on `valheim.weirdgloop.org` (CC BY-NC-SA), read
 Rechecked 2026-10-06 against both tables as revised on the wiki 2026-10-05 (Food) and 2026-09-27 (Mead), after the wiki filled the Deep North pages from datamined game values. Three rows changed: Oven Pancake is an eitr food (37/18/105, 30 min, 2 Poteitr), Kale Chips are 12 Kale for 4 at a level 6 Cauldron then the Stone oven, Berserkir mead makes 3 per batch. Seven mead cooldowns corrected (stored, not shown). Love Potion is on the wiki's mead table but is bought for coins, so it stays out.
 
 `biome` means the progression tier the wiki table gives, not where the item grows. Egg is Plains because Haldor sells it after Yagluth.
+
+Compared by script 2026-12-03 against the Food table as revised 2026-11-21 and the Mead table (unchanged since 2026-09-27): the meads match, the foods differ in seven places, none corrected yet (BACKLOG.md, Godkända förslag 2026-12-03, and issue #4). Until then the wiki has 96 foods and `src/data.ts` 95.
 
 Items flagged `unverified` show a warning mark opening a popover with the reason. Current flags: Oatmeal stats, Pulled Bear healing, the Kale Chips recipe, and the Oat flour windmill ratio. All four now match datamined wiki pages (read 2026-10-06); the flags stay until someone has seen the values in game.
 
