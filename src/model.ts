@@ -110,8 +110,11 @@ export interface GatherList {
  * Items are processed in order of their longest distance from a pick, so every demand on a
  * shared intermediate (Barley flour feeds both Bread dough and Fish wraps) is summed before
  * it is rounded up to whole crafts. Rounding once per item is what makes the totals right.
+ * `have` (item name -> items already in the chest) comes off at that same point, so everything
+ * under the item shrinks with it: flour you already hold lowers the barley. A covered item stays
+ * in the list at 0, so its number can still be changed.
  */
-export function gather(picks: Record<string, number>): GatherList {
+export function gather(picks: Record<string, number>, have: Record<string, number> = {}): GatherList {
   const depth = new Map<string, number>();
   const setDepth = (it: Item, d: number): void => {
     if ((depth.get(it.name) ?? -1) >= d) return;
@@ -129,8 +132,9 @@ export function gather(picks: Record<string, number>): GatherList {
   const raw = new Map<string, number>();
   const steps: CraftStep[] = [];
   for (const [name] of order) {
-    const n = need.get(name) ?? 0;
-    if (n === 0) continue;
+    const want = need.get(name) ?? 0;
+    if (want === 0) continue;
+    const n = Math.max(0, want - (have[name] ?? 0));
     const it = getItem(name);
     if (!it.recipe) {
       raw.set(name, n);

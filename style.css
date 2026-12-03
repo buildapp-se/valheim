@@ -544,6 +544,17 @@ tr.panel .k { color: var(--ink-3); font-family: var(--font-num); font-size: 11px
 .resgroup .item .nm { font-size: 15px; color: var(--ink); }
 .resgroup .item .src { font-size: 13px; color: var(--ink-3); }
 .resgroup .item .amt { font-family: var(--font-num); font-size: 18px; color: var(--ember-hi); }
+.have { display: flex; align-items: center; gap: 6px; font-family: var(--font-num); font-size: 11px; color: var(--ink-3); }
+.have input {
+  width: 58px; height: 32px; padding: 0 6px; text-align: right;
+  background: var(--plank); border: 1px solid var(--line-strong); border-radius: var(--r-1);
+  font-family: var(--font-num); font-size: 16px; color: var(--ink); /* 16px: iOS Safari zooms into smaller fields */
+}
+.have input:hover { border-color: var(--ember); }
+@media (max-width: 900px) { .have input { height: var(--tap-h); } }
+.resgroup .item .amt, .craft .step b { min-width: 3ch; text-align: right; }
+.craft .step { align-items: center; }
+.craft .step > span { flex: 1; min-width: 0; }
 .craft .step { font-size: 14px; color: var(--ink-2); padding: 6px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: var(--s-3); }
 .craft .step:first-of-type { border-top: 0; }
 .craft .step b { font-family: var(--font-num); font-weight: 500; color: var(--ink); }

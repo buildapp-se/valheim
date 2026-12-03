@@ -80,6 +80,21 @@ check('gather expands shared intermediates once: 2 Fish wraps + 2 Bread', () => 
   assert.ok(names.indexOf('Bread dough') < names.indexOf('Bread'), names.join(','));
   assert.deepEqual(g.steps.find((s) => s.name === 'Bread dough'), { name: 'Bread dough', crafts: 1, makes: 2, portions: 2, station: 'Food preparation table' });
 });
+check('gather takes off what you already have, and everything under it follows', () => {
+  // 18 flour wanted (see above); 10 in the chest leaves 8 to grind, so 8 barley
+  const g = gather({ 'Fish wraps': 2, Bread: 2 }, { 'Barley flour': 10, 'Raw fish': 1 });
+  assert.equal(g.raw.get('Barley'), 8);
+  assert.equal(g.raw.get('Raw fish'), 3);
+  assert.equal(g.steps.find((s) => s.name === 'Barley flour').makes, 8);
+  // more than needed: the covered item stays at 0 so its number can be edited, what is under it goes
+  const all = gather({ Bread: 2 }, { 'Bread dough': 5, Barley: 99 });
+  assert.deepEqual(all.steps.find((s) => s.name === 'Bread dough'), { name: 'Bread dough', crafts: 0, makes: 0, portions: 0, station: 'Food preparation table' });
+  assert.equal(all.steps.some((s) => s.name === 'Barley flour'), false);
+  assert.equal(all.raw.has('Barley'), false);
+  assert.equal(gather({ Raspberries: 5 }, { Raspberries: 9 }).raw.get('Raspberries'), 0);
+  // 4 bread take 2 dough; with 1 in the chest one is missing, and a dough craft makes 2 from 10 flour
+  assert.equal(gather({ Bread: 4 }, { 'Bread dough': 1 }).raw.get('Barley'), 10);
+});
 check('gather counts feasts and meads', () => {
   const g = gather({ 'Northern Morning Fare': 10, 'Minor stamina mead': 6 });
   assert.equal(g.raw.get('Moose meat'), 3);

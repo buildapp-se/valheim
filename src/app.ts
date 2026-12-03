@@ -42,6 +42,8 @@ interface State {
   /** raw resources the player can't be bothered to fetch; everything else is on */
   off: string[];
   picks: Record<string, number>;
+  /** items already in the chest, by name: taken off the gather list */
+  have: Record<string, number>;
   feasts: boolean;
   sort: SortKey;
   dir: 'asc' | 'desc';
@@ -50,11 +52,11 @@ interface State {
   combos: boolean;
 }
 const KEY = 'valheim-food-planner:v1';
-const DEFAULTS: State = { biome: null, off: [], picks: {}, feasts: false, sort: 'total', dir: 'desc', grouped: true, combos: false };
-const state: State = { ...DEFAULTS, picks: {} };
+const DEFAULTS: State = { biome: null, off: [], picks: {}, have: {}, feasts: false, sort: 'total', dir: 'desc', grouped: true, combos: false };
+const state: State = { ...DEFAULTS, picks: {}, have: {} };
 /** read the saved state over the defaults; runs at start and when another tab saves */
 function load(): void {
-  Object.assign(state, DEFAULTS, { picks: {} });
+  Object.assign(state, DEFAULTS, { picks: {}, have: {} });
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
     // take a saved field only if it still fits: a renamed biome or sort, or a hand-edited value, would
@@ -63,6 +65,7 @@ function load(): void {
       biome: (v) => BIOMES.includes(v as Biome),
       off: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
       picks: (v) => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every((n) => typeof n === 'number'),
+      have: (v) => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every((n) => typeof n === 'number'),
       feasts: (v) => typeof v === 'boolean',
       sort: (v) => ['name', 'health', 'stamina', 'eitr', 'total', 'healing', 'duration', 'station'].includes(v as string),
       dir: (v) => v === 'asc' || v === 'desc',
@@ -122,6 +125,12 @@ for (const type of ['pointerup', 'pointercancel']) {
     },
     true,
   );
+}
+
+/** after a typed value: once the Tab has moved focus, or the press that fired change has become a click */
+function renderSoon(): void {
+  if (pressing) afterPress = render;
+  else setTimeout(render);
 }
 
 /** view-only state: never persisted, never part of a URL */
@@ -732,8 +741,7 @@ function stepperNow(it: Item): HTMLElement {
         // since a render under a held button would replace it and the click would be lost
         state.picks = picks;
         save();
-        if (pressing) afterPress = render;
-        else setTimeout(render);
+        renderSoon();
       },
     }),
     h('button', { type: 'button', class: 'plus', 'aria-label': `Add ${step} ${it.name}`, onclick: () => addPick(it, 1) }, `+${step}`),
@@ -794,13 +802,37 @@ function craftText(s: CraftStep): string {
   if (s.portions !== s.makes) return `${s.makes} feast${s.makes > 1 ? 's' : ''} = ${s.portions} portions`;
   return s.crafts === s.makes ? `${s.crafts}` : `${s.crafts} craft${s.crafts > 1 ? 's' : ''} → ${s.makes}`;
 }
+/** "have 3": what is already in the chest; a web page cannot read the game, so the player types it */
+function haveInput(name: string): HTMLElement {
+  return h(
+    'label',
+    { class: 'have' },
+    'have',
+    h('input', {
+      type: 'number',
+      min: 0,
+      step: 1,
+      'aria-label': `${name} you already have`,
+      value: state.have[name] ?? '',
+      onchange: (e: Event) => {
+        const v = Math.floor(Number((e.target as HTMLInputElement).value) || 0);
+        const have = { ...state.have };
+        if (v > 0) have[name] = v;
+        else delete have[name];
+        state.have = have;
+        save();
+        renderSoon();
+      },
+    }),
+  );
+}
 /** the two parts of the gather list that a pick changes: the head line and the right-hand result */
 function gatherParts(): [HTMLElement, HTMLElement] {
   const active = shownPicks();
   const picked = Object.entries(active);
   const hidden = Object.values(state.picks).filter((n) => n > 0).length - picked.length;
   const portions = picked.reduce((a, [, n]) => a + n, 0);
-  const g = gather(active);
+  const g = gather(active, state.have);
   const rawByBiome = new Map<Biome, Array<[string, number]>>();
   for (const [name, n] of [...g.raw.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const b = getItem(name).biome;
@@ -840,6 +872,7 @@ function gatherParts(): [HTMLElement, HTMLElement] {
                       'div',
                       { class: 'item' },
                       h('div', { class: 'meta' }, h('div', { class: 'nm' }, name), h('div', { class: 'src' }, getItem(name).source ?? '')),
+                      haveInput(name),
                       h('span', { class: 'amt' }, String(n)),
                     ),
                   ),
@@ -849,7 +882,7 @@ function gatherParts(): [HTMLElement, HTMLElement] {
               'div',
               { class: 'card craft' },
               h('div', { class: 'colhead', style: 'margin-bottom:10px' }, 'Crafting order'),
-              ...g.steps.map((s) => h('div', { class: 'step' }, h('span', {}, s.name, h('span', { class: 'st' }, ` · ${s.station}`)), h('b', {}, craftText(s)))),
+              ...g.steps.map((s) => h('div', { class: 'step' }, h('span', {}, s.name, h('span', { class: 'st' }, ` · ${s.station}`)), haveInput(s.name), h('b', {}, craftText(s)))),
             ),
           ],
     ),
@@ -865,7 +898,7 @@ function renderGather(): void {
     h(
       'p',
       { class: 'lede' },
-      'Counts are portions, one per thing you eat. Dishes marked with an i come in bigger steps; open it to see why. The biggest button is five crafts, like shift-click. The right side is what to bring home, and in which order to craft it.',
+      'Counts are portions, one per thing you eat. Dishes marked with an i come in bigger steps; open it to see why. The biggest button is five crafts, like shift-click. The right side is what to bring home, and in which order to craft it. Type what you already have there, and it shows what is left.',
     ),
     h(
       'div',
@@ -980,7 +1013,7 @@ function restoreFocus(k: FocusKey | null): void {
   (same[k.nth] as HTMLElement | undefined)?.focus({ preventScroll: true });
 }
 
-/** a change to the picks alone: new steppers, row highlights, gather head and result; every other node stays */
+/** a change to the picks or to what you have: new steppers, row highlights, gather head and result; every other node stays */
 function renderPicks(): void {
   for (const el of document.querySelectorAll('main .stepper')) {
     const make = remake.get(el);
@@ -997,7 +1030,7 @@ let drawn = '';
 function render(): void {
   const focus = focusKey();
   closePopover();
-  const key = JSON.stringify([{ ...state, picks: null }, pickerChoice]);
+  const key = JSON.stringify([{ ...state, picks: null, have: null }, pickerChoice]);
   if (key === drawn && state.biome !== null) renderPicks();
   else {
     renderBiome();

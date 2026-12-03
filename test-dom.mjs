@@ -101,7 +101,8 @@ const rowName = (r) => [...$('.nm', r).childNodes].find((n) => n.nodeType === 3)
 const gatherRow = (name) => $$('#gather .list .row').find((r) => rowName(r) === name);
 const gatherNames = () => $$('#gather .list .row').filter((r) => !r.hidden).map(rowName);
 const totals = () => Object.fromEntries($$('#gather .result .item').map((i) => [text($('.nm', i)), Number(text($('.amt', i)))]));
-const steps = () => $$('#gather .craft .step').map(text);
+const steps = () => $$('#gather .craft .step').map((s) => text(s.firstChild) + text($('b', s)));
+const haveField = (name) => $$('#gather .result .have input').find((i) => i.getAttribute('aria-label') === `${name} you already have`);
 const rows = () => $$('#overview tbody tr:not(.group):not(.panel)');
 const overviewNames = () => rows().map((r) => $('.rowname', r).firstChild.textContent);
 const comboNames = (row) => $$('.chip', row).map(text);
@@ -516,6 +517,21 @@ check('gather totals: raw resources by biome with source, crafting order deepest
   click(button('Add 2 Boar jerky', gatherRow('Boar jerky')));
   assert.equal(steps()[2],'Boar jerky · Cauldron (1)2 crafts → 4');
   assert.equal(text($('#gather .head .mono')), '2 entries · 5 portions');
+  // already have: typed on a raw resource or a craft, saved, and taken off everything under it
+  const kept = $('#gather .list .row');
+  change(haveField('Honey'), { value: '1' });
+  assert.equal(totals().Honey, 1, '2 jerky crafts need 2 honey, 1 in the chest');
+  assert.equal(haveField('Honey').value, '1');
+  assert.ok($('#gather .list .row') === kept, 'typing what you have redraws the result only');
+  change(haveField('Cooked deer meat'), { value: '1' });
+  assert.equal(steps()[0], 'Cooked deer meat · Cooking station0');
+  assert.equal('Deer meat' in totals(), false, 'nothing left to cook, so no deer to hunt');
+  assert.deepEqual(saved().have, { Honey: 1, 'Cooked deer meat': 1 });
+  change(haveField('Honey'), { value: 'x' });
+  change(haveField('Cooked deer meat'), { value: '0' });
+  assert.deepEqual(saved().have, {});
+  assert.equal(totals()['Deer meat'], 1);
+  assert.equal(haveField('Honey').value, '');
   click(button('Remove 1 Deer stew', gatherRow('Deer stew')));
   assert.equal(text($('#gather .head .mono')), '1 entry · 4 portions');
   assert.deepEqual($$('#gather .result .resgroup .cnt').map(text), ['2 items']);
