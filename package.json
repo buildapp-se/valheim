@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "test": "tsc && node test.mjs && node test-dom.mjs",
+    "test": "tsc && node test.mjs && node test-dom.mjs && node wiki-check.mjs --self",
+    "wiki": "tsc && node wiki-check.mjs",
     "start": "npx -y serve -l 8787 ."
   },
   "devDependencies": {
