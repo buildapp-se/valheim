@@ -791,9 +791,15 @@ function pickRow(it: Item): HTMLElement {
 function filterGather(): void {
   const q = gatherQuery.trim().toLowerCase();
   let shown = 0;
-  for (const row of document.querySelectorAll<HTMLElement>('#gather .list .row')) {
-    row.hidden = !(row.dataset.search ?? '').includes(q);
-    if (!row.hidden) shown++;
+  for (const list of document.querySelectorAll<HTMLElement>('#gather .list')) {
+    let inList = 0;
+    for (const row of list.querySelectorAll<HTMLElement>('.row')) {
+      row.hidden = !(row.dataset.search ?? '').includes(q);
+      if (!row.hidden) inList++;
+    }
+    // a "Dishes" or "Meads" heading over nothing reads as a broken list
+    (list.previousElementSibling as HTMLElement).hidden = inList === 0;
+    shown += inList;
   }
   (document.getElementById('gather-none') as HTMLElement).hidden = shown > 0;
 }

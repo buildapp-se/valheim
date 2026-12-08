@@ -549,10 +549,12 @@ check('meads: effect on the name line, no yield on the station line', () => {
 });
 check('search hides rows in place and says when nothing matches', () => {
   const search = $('#gather input.search');
+  const heads = () => $$('#gather .list-col > .colhead').filter((c) => !c.hidden).map((c) => c.textContent);
   change(search, { value: '  MEAD ' });
   fire(search, 'input');
   assert.deepEqual(gatherNames().sort(), ['Minor healing mead', 'Minor stamina mead', 'Poison resistance mead', 'Tasty mead']);
   assert.equal($('#gather-none').hidden, true);
+  assert.deepEqual(heads(), ['Meads'], 'no Dishes heading over an empty list');
   search.value = 'carrot';
   fire(search, 'input');
   assert.ok(gatherNames().includes('Deer stew'), 'matches ingredients');
@@ -563,6 +565,7 @@ check('search hides rows in place and says when nothing matches', () => {
   fire(search, 'input');
   assert.deepEqual(gatherNames(), []);
   assert.equal($('#gather-none').hidden, false);
+  assert.deepEqual(heads(), [], 'no headings when nothing matches');
   click(button('Add 2 Boar jerky', $$('#gather .list .row').find((r) => r.textContent.includes('Boar jerky'))));
   assert.equal($('#gather input.search').value, 'zzz', 'the query survives a re-render');
   assert.deepEqual(gatherNames(), []);
@@ -571,6 +574,7 @@ check('search hides rows in place and says when nothing matches', () => {
   $('#gather input.search').value = '';
   fire($('#gather input.search'), 'input');
   assert.equal($('#gather-none').hidden, true);
+  assert.deepEqual(heads(), ['Dishes', 'Meads']);
   click(button('Clear', $('#gather')));
 });
 
