@@ -74,7 +74,9 @@
 @media (max-width: 900px)  { :root { --control-h: 44px; --fs-hero: 34px; --pad-page: 16px; } }
 
 * { box-sizing: border-box; }
-html { color-scheme: dark; background: var(--bg); min-height: 100%; }
+/* a nav link lands its section heading below the sticky nav (48px, --tap-h under 900px), not under it */
+html { color-scheme: dark; background: var(--bg); min-height: 100%; scroll-padding-top: calc(48px + var(--s-4)); }
+@media (max-width: 900px) { html { scroll-padding-top: calc(var(--tap-h) + var(--s-4)); } }
 body {
   margin: 0;
   background: var(--bg);
