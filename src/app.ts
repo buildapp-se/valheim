@@ -857,11 +857,17 @@ function gatherParts(): [HTMLElement, HTMLElement] {
           `${hidden} more ${hidden === 1 ? 'entry' : 'entries'} hidden by feasts, resources or biome, not counted`,
         ),
       picked.length + hidden > 0 &&
-        h('span', { class: 'controls right' }, h('button', { class: 'small danger', onclick: () => update({ picks: {} }) }, ic('ui-clear', 'ic-14'), 'Clear')),
+        h(
+          'span',
+          { class: 'controls right' },
+          // phone only (style.css): one column there, so the result sits under every dish row, about 8 800 px down at Plains
+          picked.length > 0 && h('a', { class: 'btn jump', href: '#gather-result' }, ic('ui-sort-desc', 'ic-14'), 'What to gather'),
+          h('button', { class: 'small danger', onclick: () => update({ picks: {} }) }, ic('ui-clear', 'ic-14'), 'Clear'),
+        ),
     ),
     h(
       'div',
-      { class: 'result' },
+      { class: 'result', id: 'gather-result' },
       h('div', { class: 'colhead' }, 'Raw resources'),
       picked.length === 0
         ? h('div', { class: 'empty' }, 'Nothing picked yet. Use + on a dish or mead, or on a combo under Best food.')

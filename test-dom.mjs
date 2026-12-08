@@ -489,6 +489,17 @@ check('a + pressed straight after typing a count keeps both', () => {
   click(button("Remove 20 Queen's jam", gatherRow("Queen's jam")));
   click(button('Remove 1 Carrot soup', gatherRow('Carrot soup')));
 });
+check('a picked list links to its result, which a phone shows below every dish row', () => {
+  assert.equal($('#gather .jump'), null, 'nothing picked: no link');
+  click(button('Add 1 Carrot soup', gatherRow('Carrot soup')));
+  const jump = $('#gather > .head a.jump');
+  assert.ok(jump, 'link in the head');
+  assert.equal(text(jump), 'What to gather');
+  assert.equal(jump.getAttribute('href'), '#gather-result');
+  assert.ok($('#gather-result').classList.contains('result'), 'the target is the result');
+  click(button('Remove 1 Carrot soup', gatherRow('Carrot soup')));
+  assert.equal($('#gather .jump'), null);
+});
 check('keyboard focus survives the re-render a click causes', () => {
   const add = button('Add 1 Carrot soup', gatherRow('Carrot soup'));
   add.focus();
