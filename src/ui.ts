@@ -119,9 +119,12 @@ export function togglePopover(owner: HTMLElement, text: string): void {
   const el = popNode();
   el.textContent = text;
   el.hidden = false;
-  // desktop: anchored above the mark, nudged to stay on screen. Phone: CSS pins it to the bottom.
+  // desktop: anchored above the mark, nudged to stay on screen; below it when the room above is
+  // under the sticky nav or off screen. Phone: CSS pins it to the bottom.
   const r = owner.getBoundingClientRect();
-  el.style.top = `${window.scrollY + r.top - el.offsetHeight - 8}px`;
+  const navBottom = Math.max(0, document.getElementById('nav')?.getBoundingClientRect().bottom ?? 0);
+  const above = r.top - el.offsetHeight - 8;
+  el.style.top = `${window.scrollY + (above < navBottom + 8 ? r.bottom + 8 : above)}px`;
   const left = Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - el.offsetWidth - 16);
   el.style.left = `${Math.max(window.scrollX + 8, left)}px`;
   owner.setAttribute('aria-expanded', 'true');
