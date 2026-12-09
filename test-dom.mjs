@@ -153,7 +153,10 @@ check('a tile is a choice, Continue makes it; saved picks are snapped to whole c
   assert.equal($('.go .primary').disabled, false);
   assert.deepEqual($$('.tile').map((t) => t.getAttribute('aria-pressed')).indexOf('true'), 2);
   assert.equal('biome' in saved(), false, 'choosing a tile is not saved');
+  $('.go .primary').focus();
   click($('.go .primary'));
+  // ok(===), not equal(): a failing equal() prints the linkedom node, which never finishes
+  assert.ok(document.activeElement === $('#best h2'), 'focus leaves the hidden picker for the Best food heading');
   assert.equal(saved().biome, 'Swamp');
   assert.deepEqual(saved().picks, { Bread: 2, Sausages: 8 });
   assert.equal($('#picker').hidden, true);
@@ -170,10 +173,14 @@ check('header: spoiler line, biome select, a step to the next biome and show all
   assert.equal($('#biome-control .pick svg').getAttribute('class'), 'ic ic-16');
   assert.equal($('#biome-control select').getAttribute('aria-label'), 'Highest biome reached');
   assert.equal(text($('#biome-control .primary')), 'Next: Mountain');
+  $('#biome-control .primary').focus();
   click($('#biome-control .primary'));
   assert.equal(saved().biome, 'Mountain');
+  assert.equal(text(document.activeElement), 'Next: Plains', 'focus moves to the renamed Next button');
+  button('Show all', $('#biome-control')).focus();
   click(button('Show all', $('#biome-control')));
   assert.equal(saved().biome, 'Deep North');
+  assert.ok(document.activeElement === $('#biome-control select'), 'Show all is gone: focus on the biome select');
   assert.equal($$('#biome-control button').length, 0, 'nothing after the last biome');
   pickBiome('Meadows');
   assert.equal(saved().biome, 'Meadows');
@@ -186,10 +193,12 @@ check('picks from a later biome stay saved but count nowhere', () => {
   assert.equal(text($('#gather .head .mono')), '0 entries · 0 portions');
   assert.equal(text($('#gather-hidden')), '2 more entries hidden by feasts, resources or biome, not counted');
   assert.equal(text($('#gather .result .empty')), 'Nothing picked yet. Use + on a dish or mead, or on a combo under Best food.');
+  button('Clear', $('#gather')).focus();
   click(button('Clear', $('#gather')));
   assert.deepEqual(saved().picks, {});
   assert.equal($('#gather-hidden'), null);
   assert.equal($$('#gather .head button').length, 0, 'no Clear on an empty list');
+  assert.ok(document.activeElement === $('#gather h2'), 'Clear is gone: focus on the Gather list heading');
 });
 
 // ---- best food at Meadows --------------------------------------------------------------

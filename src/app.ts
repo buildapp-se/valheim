@@ -1008,7 +1008,7 @@ function renderBadge(): void {
  * control by its container id, its label and which of the same-named controls it is, so the
  * rebuilt twin can take focus back.
  */
-type FocusKey = { box: string; name: string; nth: number };
+type FocusKey = { box: string; name: string; nth: number; cls: string };
 const controlName = (el: Element): string =>
   `${el.tagName} ${el.getAttribute('aria-label') ?? (el.closest('label') ?? el).textContent?.trim() ?? ''}`;
 function focusKey(): FocusKey | null {
@@ -1017,12 +1017,32 @@ function focusKey(): FocusKey | null {
   if (!el || !box || el === document.body) return null;
   const name = controlName(el);
   const same = [...box.querySelectorAll(el.tagName)].filter((x) => controlName(x) === name);
-  return { box: box.id, name, nth: same.indexOf(el) };
+  return { box: box.id, name, nth: same.indexOf(el), cls: el.className };
+}
+/**
+ * When the twin is gone or renamed ("Next: Swamp" becomes "Next: Mountain", Clear and Show all
+ * vanish, the first-visit picker hides), focus goes to the nearest sensible place, not <body>:
+ * a control of the same kind in the box, else the box's heading or first control, else the
+ * first visible section's heading.
+ */
+function standIn(k: FocusKey): HTMLElement | null {
+  const box = document.getElementById(k.box);
+  if (box && !box.closest('[hidden]')) {
+    const cls = k.cls.trim().split(/\s+/).filter(Boolean);
+    const kind = cls.length ? box.querySelector<HTMLElement>(`${k.name.split(' ')[0]}.${cls.join('.')}`) : null;
+    return kind ?? box.querySelector<HTMLElement>('h2') ?? box.querySelector<HTMLElement>('select, button, input, a[href]');
+  }
+  return document.querySelector<HTMLElement>('main section:not([hidden]) h2');
 }
 function restoreFocus(k: FocusKey | null): void {
-  if (!k || document.activeElement !== document.body) return;
+  // a focused control inside a section that just got hidden (the picker) is as lost as <body>
+  const now = document.activeElement;
+  if (!k || (now !== document.body && !now?.closest('[hidden]'))) return;
   const same = [...(document.getElementById(k.box)?.querySelectorAll(k.name.split(' ')[0] as string) ?? [])].filter((x) => controlName(x) === k.name);
-  (same[k.nth] as HTMLElement | undefined)?.focus({ preventScroll: true });
+  const twin = same[k.nth] as HTMLElement | undefined;
+  const el = twin && !twin.closest('[hidden]') ? twin : standIn(k);
+  if (el?.tagName === 'H2') el.tabIndex = -1;
+  el?.focus({ preventScroll: true });
 }
 
 /** a change to the picks or to what you have: new steppers, row highlights, gather head and result; every other node stays */
