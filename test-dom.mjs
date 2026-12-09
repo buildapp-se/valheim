@@ -277,7 +277,12 @@ check('a food pill opens its station and ingredients; Esc, an outside click and 
   assert.equal(popover().hidden, true, 'outside click closes');
   click(chip);
   fire(document, 'keydown', { key: 'Enter' });
-  assert.equal(popover().hidden, false, 'only Esc closes from the keyboard');
+  assert.equal(popover().hidden, false, 'Enter elsewhere does not close it');
+  fire(chip, 'focusin');
+  assert.equal(popover().hidden, false, 'focus on its own pill keeps it');
+  fire($('#biome-control select'), 'focusin');
+  assert.equal(popover().hidden, true, 'Tab to another control closes it (on a phone it would cover that control)');
+  click(chip);
   let focused = false;
   chip.focus = () => (focused = true);
   fire(document, 'keydown', { key: 'Escape' });

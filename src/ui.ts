@@ -145,6 +145,13 @@ document.addEventListener('click', (e) => {
   if (popOwner.contains(t) || popNode().contains(t)) return;
   closePopover();
 });
+// Tab away closes it: on a phone it is pinned to the bottom and would cover the control you tab to
+document.addEventListener('focusin', (e) => {
+  if (!popOwner) return;
+  const t = e.target as Node;
+  if (popOwner.contains(t) || popNode().contains(t)) return;
+  closePopover();
+});
 window.addEventListener('resize', closePopover);
 
 /** a 36px (44px on phone) button that opens `text` in the popover */
