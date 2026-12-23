@@ -530,6 +530,19 @@ check('a click in a count or have field selects the number, so typing replaces i
   }
   click(button('Remove 1 Carrot soup', gatherRow('Carrot soup')));
 });
+check('a press the browser turns into a scroll still draws the typed count', () => {
+  const plus = button('Add 1 Carrot soup', gatherRow('Carrot soup'));
+  fire(plus, 'pointerdown');
+  change($('input', gatherRow('Carrot soup')), { value: '3' });
+  assert.equal(totals().Carrot, undefined, 'not under the held finger');
+  fire(plus, 'pointercancel');
+  assert.equal(totals().Carrot, 9);
+  change(haveField('Carrot'), { value: '2.9' });
+  assert.equal(saved().have.Carrot, 2, 'whole items only');
+  change(haveField('Carrot'), { value: '' });
+  change($('input', gatherRow('Carrot soup')), { value: '0' });
+  assert.deepEqual([saved().picks, saved().have], [{}, {}]);
+});
 check('a picked list links to its result, which a phone shows below every dish row', () => {
   assert.equal($('#gather .jump'), null, 'nothing picked: no link');
   click(button('Add 1 Carrot soup', gatherRow('Carrot soup')));
@@ -787,6 +800,15 @@ for (const [label, bad] of [
     assert.equal(text($('#gather .head .mono')), '0 entries · 0 portions');
   });
 }
+store.set(KEY, JSON.stringify({ biome: 'Meadows', feasts: true, picks: { Honey: 'many' }, have: { Honey: 'some' }, off: ['Mushroom', 7] }));
+await boot();
+check('junk inside a saved list drops that list only: no NaN in the totals', () => {
+  assert.equal(text($('#gather .head .mono')), '0 entries · 0 portions');
+  click(button('Add 1 Honey', gatherRow('Honey')));
+  assert.deepEqual(totals(), { Honey: 1 });
+  assert.deepEqual([saved().off, saved().have, saved().feasts], [[], {}, true]);
+  click(button('Clear', $('#gather')));
+});
 check('a save in another tab shows here, so the next click does not overwrite it', () => {
   store.set(KEY, JSON.stringify({ biome: 'Meadows', picks: { Raspberries: 1 } }));
   fire(window, 'storage', { key: KEY });
