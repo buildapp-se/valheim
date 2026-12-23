@@ -8,6 +8,7 @@ import { parseHTML } from 'linkedom';
 const { window, document, Node, Event, HTMLElement } = parseHTML(readFileSync(new URL('./index.html', import.meta.url), 'utf8'));
 const store = new Map();
 let storageBroken = false;
+let visit = 'navigate';
 Object.assign(globalThis, {
   window,
   document,
@@ -23,12 +24,19 @@ Object.assign(globalThis, {
       store.set(k, String(v));
     },
   },
+  history: {
+    state: null,
+    replaceState(s) {
+      this.state = s;
+    },
+  },
   IntersectionObserver: class {
     observe() {}
   },
   // the typed-count commit waits one tick for focus to settle; run it at once so checks stay synchronous
   setTimeout: (fn) => fn(),
 });
+performance.getEntriesByType = () => [{ type: visit }];
 // linkedom has no focus: a minimal model where focus() sets activeElement and a detached element drops it to body
 let active = null;
 Object.defineProperty(document, 'activeElement', { get: () => (active && document.contains(active) ? active : document.body) });
@@ -786,6 +794,24 @@ check('a save in another tab shows here, so the next click does not overwrite it
   click(button('Add 1 Honey', gatherRow('Honey')));
   assert.deepEqual(saved().picks, { Raspberries: 1, Honey: 1 });
   click(button('Clear', $('#gather')));
+});
+store.set(KEY, JSON.stringify({ biome: 'Meadows' }));
+const landed = [];
+window.scrollTo = (x, y) => landed.push(y);
+window.scrollY = 900;
+document.visibilityState = 'visible';
+fire(document, 'visibilitychange');
+const whileVisible = history.state;
+document.visibilityState = 'hidden';
+fire(document, 'visibilitychange');
+window.scrollY = 573; // where Safari puts the empty shell
+for (visit of ['reload', 'back_forward', 'navigate']) await boot();
+window.scrollY = 900; // Chrome and Firefox have already put it right
+visit = 'reload';
+await boot();
+check('a reload and Back return to where the page was left, a new visit starts at the top', () => {
+  assert.equal(whileVisible, null);
+  assert.deepEqual(landed, [900, 900]);
 });
 check('a page brought back by Back takes what was saved meanwhile, and keeps its own state when storage is blocked', () => {
   store.set(KEY, JSON.stringify({ biome: 'Meadows', picks: { Raspberries: 1 } }));

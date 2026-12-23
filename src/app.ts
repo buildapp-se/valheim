@@ -1137,6 +1137,16 @@ render();
 // shows the nav and hides the did-not-load notice (style.css), only once the page is drawn
 document.documentElement.classList.add('ready');
 
+// Safari puts a reloaded page back while it is still the short empty shell, so it landed near the top.
+// The place is kept in the history entry: it survives a reload and Back. It can also
+// survive a click on the site title, which is a new visit and starts at the top.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') history.replaceState({ y: window.scrollY }, '');
+});
+const visit = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+const leftAt = (history.state as { y?: number } | null)?.y ?? 0;
+if (visit !== 'navigate' && leftAt > window.scrollY) window.scrollTo(0, leftAt);
+
 // highlight the nav link for the section in view
 const links = [...document.querySelectorAll<HTMLAnchorElement>('#nav a')];
 const observer = new IntersectionObserver(
