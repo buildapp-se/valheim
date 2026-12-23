@@ -512,6 +512,16 @@ check('a + pressed straight after typing a count keeps both', () => {
   click(button("Remove 20 Queen's jam", gatherRow("Queen's jam")));
   click(button('Remove 1 Carrot soup', gatherRow('Carrot soup')));
 });
+check('a click in a count or have field selects the number, so typing replaces it', () => {
+  click(button('Add 1 Carrot soup', gatherRow('Carrot soup')));
+  for (const input of [$('input', gatherRow('Carrot soup')), haveField('Carrot')]) {
+    let selected = 0;
+    input.select = () => selected++;
+    click(input);
+    assert.equal(selected, 1, input.getAttribute('aria-label'));
+  }
+  click(button('Remove 1 Carrot soup', gatherRow('Carrot soup')));
+});
 check('a picked list links to its result, which a phone shows below every dish row', () => {
   assert.equal($('#gather .jump'), null, 'nothing picked: no link');
   click(button('Add 1 Carrot soup', gatherRow('Carrot soup')));

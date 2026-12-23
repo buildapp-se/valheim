@@ -730,6 +730,8 @@ function renderOverview(): void {
 }
 
 // ---- gather ---------------------------------------------------------------------------
+/** typing replaces the number: a tap left of the 0 made a typed 5 into 50. On click, since Safari drops a selection made on focus */
+const selectAll = (e: Event): void => (e.target as HTMLInputElement).select();
 function addPick(it: Item, crafts: number): void {
   const picks = { ...state.picks };
   const next = Math.max(0, (picks[it.name] ?? 0) + crafts * portionStep(it));
@@ -754,6 +756,7 @@ function stepperNow(it: Item): HTMLElement {
       step,
       'aria-label': `${it.name} portions`,
       value: n,
+      onclick: selectAll,
       onchange: (e: Event) => {
         const v = snap(it, Number((e.target as HTMLInputElement).value) || 0);
         const picks = { ...state.picks };
@@ -843,6 +846,7 @@ function haveInput(name: string): HTMLElement {
       step: 1,
       'aria-label': `${name} you already have`,
       value: state.have[name] ?? '',
+      onclick: selectAll,
       onchange: (e: Event) => {
         const v = Math.floor(Number((e.target as HTMLInputElement).value) || 0);
         const have = { ...state.have };
