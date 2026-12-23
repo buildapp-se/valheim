@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- The zone's CSP header has no script-src; cloudflareinsights is the analytics Cloudflare injects. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valheim Food Planner</title>
 <meta name="description" content="Best Valheim food per build, a gather list for what you want to cook, and a biome gate so nothing spoils you.">

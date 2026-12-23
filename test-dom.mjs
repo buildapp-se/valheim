@@ -761,6 +761,16 @@ check('the footer privacy summary carries the same date and version as privacy.h
 check('both pages load no third-party fonts, as the privacy texts say', () => {
   for (const f of ['./index.html', './privacy.html', './style.css']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /fonts\.(googleapis|gstatic)\.com/, f);
 });
+check('both pages carry the same CSP before anything loads, and no inline script it would block', () => {
+  const [index, privacy] = ['./index.html', './privacy.html'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'));
+  const csp = (html) => /^[^]*?<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
+  assert.match(csp(index)[1], /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
+  assert.equal(csp(index)[1], csp(privacy)[1]);
+  for (const html of [index, privacy]) {
+    assert.doesNotMatch(csp(html)[0], /<(script|link|style)\b/);
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|<[^>]+\son[a-z]+=/);
+  }
+});
 check('type and breakpoints follow the default text size of the browser: none are in px', () => {
   const css = readFileSync(new URL('./style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.deepEqual(css.match(/(?:font(?:-size)?|--fs-[a-z]+)\s*:[^;}]*\dpx|@media[^{]*\dpx/g), null);
