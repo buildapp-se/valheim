@@ -187,5 +187,17 @@ All källkod, båda sidorna, testerna, `wiki-check.mjs` och båda flödena läst
 Dagens tretton commits granskade i efterhand mot gårdagens version (`1df9e2c`), båda körda lokalt i Chromium, Firefox och WebKit.
 
 - [x] `[P2]` (rättad 2026-12-23, `6e42c52`) Tangentbord: höll man Enter på ett − räknade antalet ned till 0 och sedan upp igen, eftersom `cc724d8` flyttade fokus till + vid 0. Tolv upprepningar på Honey 4 gav 8, live gav nio upprepningar på Honey 3 antalet 6, i alla tre motorerna. Gällde även kombostegarna. Nu stannar fokus på −, som är nedtonad (`aria-disabled`) och inte gör något vid 0. Kontrollen i `test-dom.mjs` krävde förut att fokus gick till +, nu failar den på den koden.
-- [ ] `[P3]` Tangentbord: håller man Enter på "Next: Black Forest" hoppar sidan ett biom per upprepning (fyra upprepningar från Meadows ger Plains) och visar mat från biom man inte nått. Så sedan 2026-12-09 (`94b56a3`), inte från i dag, därför inte ändrat i granskningen.
+- [x] `[P3]` (rättad 2026-12-23, `11931a5`, se Kvotpass 4) Tangentbord: håller man Enter på "Next: Black Forest" hoppar sidan ett biom per upprepning (fyra upprepningar från Meadows ger Plains) och visar mat från biom man inte nått. Så sedan 2026-12-09 (`94b56a3`), inte från i dag, därför inte ändrat i granskningen.
 - Kontrollerat, inte ändrat: vid 16 px har varje element på planeraren samma ruta och textstorlek som i går vid tolv bredder på båda sidor om varje brytpunkt över 19em (förstabesök, Plains, Deep North med Combos). Bakåtknappen i Firefox behåller scrolläge, fokus och ett nyss inskrivet antal.
+
+## Kvotpass 4 2026-12-23
+
+Sidan använd som en spelare med Playwright-skript i headless Chromium, Firefox och WebKit vid 393 och 1280 px: mus, tryck, bara tangentbord, 200 % zoom, stora tal, omladdning, bakåtknapp och nätet borta med sidan öppen. De nya kontrollerna i `test-dom.mjs` failar på gamla koden.
+
+- [x] `[P2]` (rättad 2026-12-23, `cbb558b`) Bockade man av en råvara kunde listan hoppa över en skärm bort från fingret, eftersom rätterna ovanför försvann. Live flyttade sig rutan i 10 av 72 klick i Chromium och Firefox och 24 av 72 i WebKit, som mest 1 057 px. Nu 0 av 72 i alla tre. Gäller också Feasts i översikten på telefon och ett inskrivet "have" (131 till 206 px förut).
+- [x] `[P2]` (rättad 2026-12-23, `0119e1b`) Ett klick till vänster om nollan i ett antalsfält och sedan 5 gav 50 i alla tre motorerna. Nu markerar klicket talet, även i "have", så det man skriver ersätter det.
+- [x] `[P2]` (rättad 2026-12-23, `1b22dfa`) WebKit: en omladdning mitt i sidan landade nära toppen (573 px i stället för 9 000 vid 393 px). Nu sparas läget i webbläsarens historikpost och återställs vid omladdning och Bakåt. Ett nytt besök börjar överst. Safari på riktig enhet är inte testad.
+- [x] `[P3]` (rättad 2026-12-23, `11931a5`) Ett nedhållet Enter på Next går ett biom. Live gick fyra upprepningar från Meadows till Plains.
+- [x] `[P3]` (gjort 2026-12-23, `a9b03dd`) Test för skydd som inget test vaktade: skräp i sparade listor, ett tryck som blir en scroll, hela tal i "have". Varje kontroll failar när skyddet tas bort.
+- [ ] `[P3]` Clear tömmer hela samlingslistan direkt, utan ångra. På telefon står knappen bredvid "What to gather". Patriks beslut om den ska gå att ångra.
+- Kontrollerat, inte ändrat: tangentbord från förstabesök till färdig lista (460 Tab, aldrig fokus under navigeringen), ingen sidledsscroll med sju siffror i ett antal, valen kvar efter omladdning, biombyte fungerar utan nät. Ett + tar inte längre tid än förut (Deep North, 4x CPU: 167 ms mot 203 live).

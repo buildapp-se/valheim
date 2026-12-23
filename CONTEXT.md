@@ -75,6 +75,9 @@ section, the chosen biome and the primary action. Dark theme only.
 - `render()` redraws every section, except when only the picks (a + or −) or the "have" numbers changed: then
   `renderPicks()` swaps the steppers, the picked-row highlight and the gather head and result, and
   leaves every other node. A full redraw at Deep North is over 9 000 nodes.
+- Every redraw keeps the control in use at its place on screen (`holdPlace()`), because a change can
+  shorten the sections above it. The scroll position is kept in the history entry for reload and Back:
+  WebKit restores it while the page is still the empty shell.
 - `app.js` sets `ready` on `<html>` after the first render. Until then `style.css` keeps the nav
   invisible (visibility, so nothing moves), and a notice in `main` says the planner did not load if
   `ready` has not come after 3 s.
