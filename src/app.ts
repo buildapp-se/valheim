@@ -1040,7 +1040,9 @@ function restoreFocus(k: FocusKey | null): void {
   if (!k || (now !== document.body && !now?.closest('[hidden]'))) return;
   const same = [...(document.getElementById(k.box)?.querySelectorAll(k.name.split(' ')[0] as string) ?? [])].filter((x) => controlName(x) === k.name);
   const twin = same[k.nth] as HTMLElement | undefined;
-  const el = twin && !twin.closest('[hidden]') ? twin : standIn(k);
+  // a − that stepped the count to 0 is disabled now and cannot take focus: the + beside it can
+  const usable = twin?.hasAttribute('disabled') ? twin.parentElement?.querySelector<HTMLElement>('button:not([disabled])') : twin;
+  const el = usable && !usable.closest('[hidden]') ? usable : standIn(k);
   if (el?.tagName === 'H2') el.tabIndex = -1;
   el?.focus({ preventScroll: true });
 }

@@ -526,8 +526,16 @@ check('keyboard focus survives the re-render a click causes', () => {
   comboPlus.focus();
   click(comboPlus);
   assert.equal($$('#best .combo button.plus').indexOf(document.activeElement), 2, 'same-named buttons: the same one by position');
-  click(button('Remove 1 Carrot soup', gatherRow('Carrot soup')));
-  click(button('Remove one round', $$('#best .combo')[2]));
+  // stepping down to 0 disables the − that was pressed: focus goes to the + beside it, not to <body>
+  const minus = button('Remove 1 Carrot soup', gatherRow('Carrot soup'));
+  minus.focus();
+  click(minus);
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'Add 1 Carrot soup');
+  assert.ok(gatherRow('Carrot soup').contains(document.activeElement));
+  const comboMinus = button('Remove one round', $$('#best .combo')[2]);
+  comboMinus.focus();
+  click(comboMinus);
+  assert.equal($$('#best .combo button.plus').indexOf(document.activeElement), 2);
 });
 check('gather totals: raw resources by biome with source, crafting order deepest first', () => {
   click(button('Add 1 Deer stew', gatherRow('Deer stew')));
