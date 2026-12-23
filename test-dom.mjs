@@ -179,6 +179,13 @@ check('header: spoiler line, biome select, a step to the next biome and show all
   click($('#biome-control .primary'));
   assert.equal(saved().biome, 'Mountain');
   assert.equal(text(document.activeElement), 'Next: Plains', 'focus moves to the renamed Next button');
+  const press = (repeat) => {
+    let stopped = false;
+    fire(document.activeElement, 'keydown', { key: 'Enter', repeat, preventDefault: () => (stopped = true) });
+    return stopped;
+  };
+  assert.equal(press(false), false, 'a press of Enter steps on');
+  assert.equal(press(true), true, 'a held Enter does not run on into biomes not reached');
   button('Show all', $('#biome-control')).focus();
   click(button('Show all', $('#biome-control')));
   assert.equal(saved().biome, 'Deep North');

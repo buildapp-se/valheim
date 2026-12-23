@@ -303,6 +303,10 @@ function foodChip(f: Item): HTMLElement {
 }
 
 // ---- header -----------------------------------------------------------------------
+/** a held Enter repeats the click, and focus follows to the next Next: it ran on into biomes not reached */
+const oneAtATime = (e: KeyboardEvent): void => {
+  if (e.repeat) e.preventDefault();
+};
 function renderBiome(): void {
   const b = state.biome;
   const idx = b === null ? -1 : biomeRank(b);
@@ -325,7 +329,7 @@ function renderBiome(): void {
       ),
     ),
     idx < BIOMES.length - 1 &&
-      h('button', { class: 'primary', onclick: () => update({ biome: BIOMES[idx + 1] as Biome }) }, `Next: ${BIOMES[idx + 1]}`, ic('ui-next', 'ic-14')),
+      h('button', { class: 'primary', onclick: () => update({ biome: BIOMES[idx + 1] as Biome }), onkeydown: oneAtATime }, `Next: ${BIOMES[idx + 1]}`, ic('ui-next', 'ic-14')),
     idx < BIOMES.length - 1 && h('button', { onclick: () => update({ biome: 'Deep North' }) }, ic('ui-show-all', 'ic-14'), 'Show all'),
   );
 }
