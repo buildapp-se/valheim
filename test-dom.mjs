@@ -761,6 +761,10 @@ check('the footer privacy summary carries the same date and version as privacy.h
 check('both pages load no third-party fonts, as the privacy texts say', () => {
   for (const f of ['./index.html', './privacy.html', './style.css']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /fonts\.(googleapis|gstatic)\.com/, f);
 });
+check('type and breakpoints follow the default text size of the browser: none are in px', () => {
+  const css = readFileSync(new URL('./style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.deepEqual(css.match(/(?:font(?:-size)?|--fs-[a-z]+)\s*:[^;}]*\dpx|@media[^{]*\dpx/g), null);
+});
 
 if (failed) {
   console.log(`${failed} page check(s) failed`);
