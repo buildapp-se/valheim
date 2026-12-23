@@ -38,6 +38,9 @@ section, the chosen biome and the primary action. Dark theme only.
   Self-hosted since 2026-11-25: latin woff2 subsets in `fonts/` (OFL, see `fonts/README.md`), no
   request to Google. Grenze and Plex Sans are variable fonts, one file each; Plex Mono has three
   static weights. `og.source.html` still loads them from Google, it is only rendered by hand.
+- Text, controls, icons and breakpoints are in rem and em, so they follow the browser's default text size
+  (since 2026-12-23); gaps, padding and borders are px. Pixel sizes and widths in this file mean at the
+  16px default. `test-dom.mjs` fails on a `font-size` or breakpoint in px.
 - Stat colours keep their meaning, shades lifted for AA on the new ground:
   health `#ef6b5e`, stamina `#e8c24a`, eitr `#6ea8ff`, regen `#63c48b`.
 - Content max width is 1280 (was 1600): six build cards over 1600 made comparing combos a
