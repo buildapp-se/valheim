@@ -54,7 +54,7 @@ interface State {
 const KEY = 'valheim-food-planner:v1';
 const DEFAULTS: State = { biome: null, off: [], picks: {}, have: {}, feasts: false, sort: 'total', dir: 'desc', grouped: true, combos: false };
 const state: State = { ...DEFAULTS, picks: {}, have: {} };
-/** read the saved state over the defaults; runs at start and when another tab saves */
+/** read the saved state over the defaults; runs at start, when another tab saves and when Back restores the page */
 function load(): void {
   let text: string | null;
   try {
