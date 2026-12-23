@@ -56,9 +56,15 @@ const DEFAULTS: State = { biome: null, off: [], picks: {}, have: {}, feasts: fal
 const state: State = { ...DEFAULTS, picks: {}, have: {} };
 /** read the saved state over the defaults; runs at start and when another tab saves */
 function load(): void {
+  let text: string | null;
+  try {
+    text = localStorage.getItem(KEY);
+  } catch {
+    return; // private mode or blocked storage: keep what this page holds, at start the defaults
+  }
   Object.assign(state, DEFAULTS, { picks: {}, have: {} });
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
+    const saved = JSON.parse(text ?? '{}') as Record<string, unknown>;
     // take a saved field only if it still fits: a renamed biome or sort, or a hand-edited value, would
     // otherwise blank the page. Anything that does not fit falls back to its default.
     const fits: Record<keyof State, (v: unknown) => boolean> = {
@@ -74,7 +80,7 @@ function load(): void {
     };
     for (const k of Object.keys(fits) as Array<keyof State>) if (fits[k](saved?.[k])) Object.assign(state, { [k]: saved[k] });
   } catch {
-    /* private mode, blocked storage or unreadable JSON: run with the defaults */
+    /* unreadable JSON: run with the defaults */
   }
   // picks are portions; snap anything saved before that to valid steps. Key by the item's own
   // name: getItem ignores case, so a pick saved under other casing would otherwise be kept but
@@ -94,6 +100,13 @@ load();
 // another tab saved: take its state, or this tab's next click would overwrite what was added there
 window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return;
+  load();
+  render();
+});
+// the browser's Back can bring this page back as it was left, and Firefox sends it no storage event
+// for what a later copy of the planner saved meanwhile
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
   load();
   render();
 });

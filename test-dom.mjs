@@ -739,6 +739,20 @@ check('a save in another tab shows here, so the next click does not overwrite it
   assert.deepEqual(saved().picks, { Raspberries: 1, Honey: 1 });
   click(button('Clear', $('#gather')));
 });
+check('a page brought back by Back takes what was saved meanwhile, and keeps its own state when storage is blocked', () => {
+  store.set(KEY, JSON.stringify({ biome: 'Meadows', picks: { Raspberries: 1 } }));
+  fire(window, 'pageshow', { persisted: false });
+  assert.equal($('#gather-badge').hidden, true, 'an ordinary load has already read it');
+  fire(window, 'pageshow', { persisted: true });
+  storageBroken = true;
+  fire(window, 'pageshow', { persisted: true });
+  storageBroken = false;
+  assert.equal($('#gather-badge').textContent, '1');
+  assert.equal($('#picker').hidden, true);
+  click(button('Add 1 Honey', gatherRow('Honey')));
+  assert.deepEqual(saved().picks, { Raspberries: 1, Honey: 1 });
+  click(button('Clear', $('#gather')));
+});
 check('a + redraws only what the pick changes: steppers, gather head and totals', () => {
   const kept = ['#overview tbody tr', '#best .combo', '#resources .resgrid', '#gather .list .row', '#gather input.search', '#biome-control select'].map((s) => [s, $(s)]);
   const food = comboNames($('#best .combo'))[0];
