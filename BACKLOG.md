@@ -162,3 +162,13 @@ Playwright-skript i headless Chromium, Firefox och WebKit mot lokal server, gamm
 - [x] `[P3]` (rättad 2026-12-23, `99bf236`) Sekretesssidan: styckena stod 68 till 89 px isär, eftersom `main` är ett rutnät med 48 px mellanrum även där. Nu 14 till 26 px, och sidan är 2 820 px hög i stället för 4 200 vid 393 px.
 - [x] `[P3]` (rättad 2026-12-23, `5db2d43`) npm audit: `css-what` och `domutils` 4 uppdaterade i låsfilen.
 - [ ] `[P3]` npm audit: tre höga kvar i utvecklingskedjan (`linkedom` 0.18.15 via `htmlparser2` och `domutils` 3.2.2, djupt nästlade dokument). Bara testerna använder dem, på repots egen `index.html`, och inget av det publiceras. Väntar på en ny `linkedom`: `npm audit fix --force` vill ned till 0.0.2.
+
+## Kvotpass 2 2026-12-23
+
+De tre godkända förslagen i listan (f20be850894a98bb, b776c838b5320fc6, 5332cbbd81f76951) var redan byggda 2026-12-03, se Godkända förslag 2026-12-03. Kontrollerat att commitarna ligger på main. `npm run wiki` ger samma sju skillnader som ärende #4.
+
+- [x] `[P2]` (rättad 2026-12-23, `b9bf363`) Säkerhet: inget hindrade insmugglad kod från att köras, eftersom zonens CSP saknar `script-src` (OWASP-raden 2026-10-30). Nu har båda sidorna en egen CSP i en metatagg, samma som i ai-repot fast utan hash. Verifierat: kod i ett `onerror` kör på sidan utan taggen och blockeras med den, även live. Biomval, +, popover, typsnitt, mejllänken och Cloudflares statistikskript fungerar utan konsolfel i Chromium, Firefox och WebKit vid 393 och 1280 px, live. Ny kontroll i `test-dom.mjs` failar utan taggen.
+- [x] `[P3]` (gjort 2026-12-23, `cc183c8`) typescript 7.1.2, `dist/` oförändrad.
+- [x] `[P3]` (mätt 2026-12-23) Auditraderna Headers, TLS, internet.nl, Markup (html-validate, W3C svarade med en robotspärr), WCAG, Git history, npm audit, Secrets, Actions, Dependabot i CONTEXT.md. Search Console inte mätt, kräver Patriks inloggning.
+- [ ] `[P3]` Git-historik: Patriks privata Gmail är författaradress i 28 commits, och repot är publikt. Nya commits använder GitHubs noreply-adress. Att ta bort den kräver att historiken skrivs om, Patriks beslut.
+- [ ] `[P3]` internet.nl 73 % på buildapp.se: DNSSEC saknas, HSTS är kortare än ett år, chiffersviter och hashfunktion vid nyckelutbyte. Zoninställningar i Cloudflare som delas med alla projekt på domänen, Patriks beslut.

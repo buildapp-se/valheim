@@ -78,6 +78,9 @@ section, the chosen biome and the primary action. Dark theme only.
 - `app.js` sets `ready` on `<html>` after the first render. Until then `style.css` keeps the nav
   invisible (visibility, so nothing moves), and a notice in `main` says the planner did not load if
   `ready` has not come after 3 s.
+- Both pages carry a Content-Security-Policy meta tag, because the zone's header has no `script-src`. Scripts run only from
+  buildapp.se and Cloudflare's analytics host: an inline script or `on...=` attribute is blocked. `test-dom.mjs` keeps the two
+  tags equal and the pages free of inline script.
 - Station strings are compound (`Cauldron (7) + Stone oven`, `Mead ketill + Fermenter`), so
   `stationIcon()` matches the **primary** station at the start of the string.
 - Deploy: GitHub Actions builds, runs `npm test`, publishes `index.html`, `privacy.html`, `style.css`, `dist/*.js`, `icons/*.png` and `fonts/*.woff2` to Pages. A failing check blocks the deploy.
@@ -132,24 +135,26 @@ Items flagged `unverified` show a warning mark opening a popover with the reason
 
 ## Audits
 Read by the cockpit Audits tab. One `- Label: YYYY-MM-DD, result` per check; conventions in elwyn-dash `docs/security.md`.
-- Headers: 2026-09-16, pass, 6 of 6 on buildapp.se via a host-scoped Transform Rule on the zone, measured after the change
-- TLS: 2026-09-16, pass, SSL Labs A+ on buildapp.se, TLS 1.2 minimum and HSTS since today
+- Headers: 2026-12-23, pass, 6 of 6 on buildapp.se/valheim, Observatory B+ on buildapp.se; the zone CSP header still lacks script-src, both pages carry their own in a meta tag
+- TLS: 2026-12-23, pass, SSL Labs A+ on all four buildapp.se endpoints, TLS 1.2 and 1.3 only, HSTS present
 - Lighthouse: 2026-11-24, pass, live mobile first visit: performance 89, a11y 100, best practices 100, SEO 100, CLS 0,031 (was 0,49), LCP 3,0 s, TBT 0 ms
 - Markup: 2026-11-24, pass, W3C Nu on the live page: 0 errors (the `blocking="render"` attribute is accepted), 5 warnings, all "section lacks heading" on the sections app.js fills; broken links last checked 2026-09-16 (0)
 - UX: 2026-11-24, pass, 7 of 7 script checks pass on first visit (local, --interact), 6 of 7 with a biome chosen: the Fitts warn is the 18 px checkboxes, each inside a label of at least 44 px, so the script measured the input and not the target; review finding fixed: the empty gather list now says what to do (was 2026-09-16, pass, 5 of 6)
-- npm audit: 2026-09-24, pass, 0 in production, 0 in the dev chain
-- Secrets: 2026-09-24, pass, gitleaks 0 findings in 19 commits
-- Actions: 2026-09-24, pass, zizmor 0 high, 0 medium, 0 low
-- WCAG 2.2 AA: 2026-11-25, warn, axe 4.14.0 0 violations live on index (first visit and Plains chosen) and privacy.html at 390 and 1440 px; manual keyboard pass not done (was 2026-09-24, axe 4.13.0, mobile, one page)
-- Headers (automated): 2026-10-27, pass, 6 of 6 on buildapp.se/valheim, Observatory B+ on buildapp.se
+- npm audit: 2026-12-23, pass, 0 in production, 3 high in the dev chain (linkedom, waits upstream)
+- Secrets: 2026-12-23, pass, gitleaks 0 findings in 112 commits
+- Actions: 2026-12-23, pass, zizmor 0 high, 0 medium, 0 low
+- WCAG 2.2 AA: 2026-12-23, fail, axe 4.14.0 live at 393 and 1280 px, index in four states and privacy.html: 0 violations except an unticked resource (contrast 3,78:1 and lower, BACKLOG P3, needs a taste decision); the three hero texts axe cannot judge were measured 2026-10-06 (lowest 5,35:1); keyboard-only pass done 2026-12-09
+- Headers (automated): 2026-12-23, pass, 6 of 6 on buildapp.se/valheim, Observatory B+ on buildapp.se
 - npm audit (automated): 2026-10-06, pass, 1 targets; 0 failed, 0 blocked; evidence C:/dev/aifabriken/.runs/audits/2026-10-06-batch-a/valheim.json
 - Secrets (automated): 2026-10-06, pass, 2 targets; 0 failed, 0 blocked; evidence C:/dev/aifabriken/.runs/audits/2026-10-06-batch-a/valheim.json
 - Actions (automated): 2026-10-06, pass, zizmor 0 high, 0 medium, 0 low; evidence C:/dev/aifabriken/.runs/audits/2026-10-06-batch-a/valheim.json
-- Markup (automated): 2026-10-06, blocked, 1 targets; 0 failed, 1 blocked; evidence C:/dev/aifabriken/.runs/audits/2026-10-06-batch-a2/valheim.json
+- Markup (automated): 2026-12-23, pass, html-validate 0 findings and 0 broken links on the live index with the CSP tag; W3C Nu not rerun, validator.w3.org answered 429 with a bot challenge
 - WCAG 2.2 AA (automated): 2026-10-06, blocked, 1 targets; 0 failed, 1 blocked; evidence C:/dev/aifabriken/.runs/audits/2026-10-06-batch-a2/valheim.json
 - OG image: 2026-11-24, pass, 1200x630 PNG, https://buildapp.se/valheim/icons/og.png; live file is byte-identical (sha256) to the card rendered from og.source.html, og tags live
 - Database: 2026-10-25, none, localStorage
-- OWASP Top 10: 2026-10-30, warn, code review (Mistral Large, medium and high checked by Claude), no live probe; 0 high, 1 medium: no CSP in markup, zone CSP lacks script-src (shared zone rule)
+- OWASP Top 10: 2026-12-23, pass, 0 high, 0 medium open: the medium from the code review 2026-10-30 (no script-src) fixed with a CSP meta tag on both pages, confirmed live (injected inline code is blocked); the rest of the code was not reviewed again
 - ZAP baseline: 2026-10-27, n/a, static site on GitHub Pages with no server, cookies or forms; headers, TLS and markup are covered by their own columns, so a passive ZAP scan would repeat them
-- Dependabot: 2026-10-29, pass, 0 open alerts
+- Dependabot: 2026-12-23, warn, 3 open alerts: 0 runtime, 1 high 2 medium dev (domutils, via linkedom)
 - Mutation: 2026-11-24, pass, Stryker 9 (command runner, test.mjs and test-dom.mjs): src/app.ts 98,9 % (94,18 on the first run today, never run before), src/ui.ts 100 % (never run), src/model.ts 89,35 % from 2026-11-04 not rerun; app.ts 16 surviving, all equivalent (fallbacks never reached, cache key, optional chaining on items that always have the field); tests by Claude
+- internet.nl: 2026-12-23, warn, web 73 % on buildapp.se (https://internet.nl/site/buildapp.se/4523044/): no DNSSEC, HSTS under one year, cipher suites and key exchange hash; all zone settings, none in this repo
+- Git history: 2026-12-23, warn, all 114 commits on all branches searched by script (added lines, messages, authors): no secrets, phone numbers or other people's names; the owner's private Gmail is the author address of 28 commits in this public repo
