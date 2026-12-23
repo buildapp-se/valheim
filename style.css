@@ -390,6 +390,8 @@ td .mark, .chip + .mark, .rowname .mark { width: 1.75rem; height: 1.75rem; }
 }
 .stepper button:hover { background: var(--plank-hover); color: var(--ink); }
 .stepper button[disabled] { opacity: 0.4; cursor: default; background: none; }
+/* the − that just reached 0 and still has focus: dimmed by colour, so its focus ring stays bright */
+.stepper button[aria-disabled='true'] { color: var(--ink-3); cursor: default; background: none; }
 .stepper button.plus { color: var(--ember-hi); }
 .stepper .count, .stepper input {
   display: flex; align-items: center; justify-content: center; align-self: stretch;

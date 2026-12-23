@@ -528,16 +528,16 @@ check('keyboard focus survives the re-render a click causes', () => {
   comboPlus.focus();
   click(comboPlus);
   assert.equal($$('#best .combo button.plus').indexOf(document.activeElement), 2, 'same-named buttons: the same one by position');
-  // stepping down to 0 disables the − that was pressed: focus goes to the + beside it, not to <body>
-  const minus = button('Remove 1 Carrot soup', gatherRow('Carrot soup'));
-  minus.focus();
-  click(minus);
-  assert.equal(document.activeElement.getAttribute('aria-label'), 'Add 1 Carrot soup');
-  assert.ok(gatherRow('Carrot soup').contains(document.activeElement));
-  const comboMinus = button('Remove one round', $$('#best .combo')[2]);
-  comboMinus.focus();
-  click(comboMinus);
-  assert.equal($$('#best .combo button.plus').indexOf(document.activeElement), 2);
+  // stepping down to 0 keeps focus on the −: not <body>, and not the +, where a held Enter would add it all back
+  for (const [name, box] of [['Remove 1 Carrot soup', () => gatherRow('Carrot soup')], ['Remove one round', () => $$('#best .combo')[2]]]) {
+    button(name, box()).focus();
+    for (const press of ['to 0', 'at 0']) {
+      click(document.activeElement);
+      assert.ok(document.activeElement === button(name, box()), `${name}, ${press}`);
+      assert.equal(document.activeElement.getAttribute('aria-disabled'), 'true', `${name}, ${press}`);
+    }
+  }
+  assert.deepEqual(saved().picks, {}, 'pressing − at 0 changes nothing');
 });
 check('gather totals: raw resources by biome with source, crafting order deepest first', () => {
   click(button('Add 1 Deer stew', gatherRow('Deer stew')));
