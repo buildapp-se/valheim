@@ -342,6 +342,12 @@ const RIDGE = `<svg class="ridge" viewBox="0 0 1400 440" preserveAspectRatio="no
   <rect x="0" y="386" width="1400" height="2" fill="#2a3038" opacity=".25"></rect>
 </svg>`;
 
+/** from the picker to the planner's top: the buttons sit far down, and the kept scroll position would land mid-list */
+function enter(biome: Biome): void {
+  update({ biome });
+  window.scrollTo(0, 0);
+}
+
 function renderPicker(): void {
   const el = document.getElementById('picker') as HTMLElement;
   el.hidden = state.biome !== null;
@@ -395,11 +401,11 @@ function renderPicker(): void {
       { class: 'go' },
       h(
         'button',
-        { class: 'primary', disabled: chosen === null, onclick: () => chosen && update({ biome: chosen }) },
+        { class: 'primary', disabled: chosen === null, onclick: () => chosen && enter(chosen) },
         chosen ? `Continue to ${chosen}` : 'Pick a biome to continue',
         ic('ui-next', 'ic-18'),
       ),
-      h('button', { onclick: () => update({ biome: 'Deep North' }) }, ic('ui-show-all', 'ic-18'), "Show everything, I don't mind spoilers"),
+      h('button', { onclick: () => enter('Deep North') }, ic('ui-show-all', 'ic-18'), "Show everything, I don't mind spoilers"),
     ),
   );
 }

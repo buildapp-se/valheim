@@ -41,7 +41,7 @@ HTMLElement.prototype.getBoundingClientRect = () => ({ top: 300, left: anchorLef
 Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { get: () => 200 });
 Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { get: () => 40 });
 Object.defineProperty(document.documentElement, 'clientWidth', { get: () => 1000 });
-Object.assign(window, { scrollX: 0, scrollY: 0 });
+Object.assign(window, { scrollX: 0, scrollY: 0, scrollTo: (_x, y) => (window.scrollY = y) });
 // browsers throw on an invalid tag name; linkedom does not, so a broken h() call would pass unseen
 const createElement = document.createElement.bind(document);
 document.createElement = (tag, ...rest) => {
@@ -154,7 +154,9 @@ check('a tile is a choice, Continue makes it; saved picks are snapped to whole c
   assert.deepEqual($$('.tile').map((t) => t.getAttribute('aria-pressed')).indexOf('true'), 2);
   assert.equal('biome' in saved(), false, 'choosing a tile is not saved');
   $('.go .primary').focus();
+  window.scrollY = 751;
   click($('.go .primary'));
+  assert.equal(window.scrollY, 0, 'the planner opens at its top, not mid-list');
   // ok(===), not equal(): a failing equal() prints the linkedom node, which never finishes
   assert.ok(document.activeElement === $('#best h2'), 'focus leaves the hidden picker for the Best food heading');
   assert.equal(saved().biome, 'Swamp');
