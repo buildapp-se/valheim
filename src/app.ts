@@ -1034,8 +1034,7 @@ function renderBadge(): void {
 type FocusKey = { box: string; name: string; nth: number; cls: string };
 const controlName = (el: Element): string =>
   `${el.tagName} ${el.getAttribute('aria-label') ?? (el.closest('label') ?? el).textContent?.trim() ?? ''}`;
-function focusKey(): FocusKey | null {
-  const el = document.activeElement;
+function focusKey(el: Element | null): FocusKey | null {
   const box = el?.closest('[id]');
   if (!el || !box || el === document.body) return null;
   const name = controlName(el);
@@ -1057,12 +1056,13 @@ function standIn(k: FocusKey): HTMLElement | null {
   }
   return document.querySelector<HTMLElement>('main section:not([hidden]) h2');
 }
+const twinOf = (k: FocusKey): HTMLElement | undefined =>
+  [...(document.getElementById(k.box)?.querySelectorAll<HTMLElement>(k.name.split(' ')[0] as string) ?? [])].filter((x) => controlName(x) === k.name)[k.nth];
 function restoreFocus(k: FocusKey | null): void {
   // a focused control inside a section that just got hidden (the picker) is as lost as <body>
   const now = document.activeElement;
   if (!k || (now !== document.body && !now?.closest('[hidden]'))) return;
-  const same = [...(document.getElementById(k.box)?.querySelectorAll(k.name.split(' ')[0] as string) ?? [])].filter((x) => controlName(x) === k.name);
-  const twin = same[k.nth] as HTMLElement | undefined;
+  const twin = twinOf(k);
   // a − that stepped the count to 0 is disabled now and cannot take focus. It keeps it as aria-disabled
   // (pressing it at 0 changes nothing): on the + beside it, a held Enter would fill the count up again
   if (twin?.hasAttribute('disabled')) {
@@ -1072,6 +1072,26 @@ function restoreFocus(k: FocusKey | null): void {
   const el = twin && !twin.closest('[hidden]') ? twin : standIn(k);
   if (el?.tagName === 'H2') el.tabIndex = -1;
   el?.focus({ preventScroll: true });
+}
+
+/** the control last clicked: Safari gives a clicked button or checkbox no focus */
+let clicked: Element | null = null;
+document.addEventListener('click', (e) => (clicked = (e.target as Element).closest('button, input, select')), true);
+/**
+ * Unticking Barley takes dishes out of the three sections above it, which pulled the checklist a
+ * screen away from the finger. Returns what puts the control in use back at its place on screen.
+ */
+function holdPlace(): () => void {
+  const now = document.activeElement;
+  const el = now && now !== document.body ? now : clicked?.isConnected ? clicked : null;
+  const k = focusKey(el);
+  const top = el?.getBoundingClientRect().top ?? -1;
+  if (!k || top < 0 || top > window.innerHeight) return () => {}; // out of sight: nothing to hold
+  return () => {
+    const twin = twinOf(k);
+    const moved = twin && !twin.closest('[hidden]') ? twin.getBoundingClientRect().top - top : 0;
+    if (moved) window.scrollBy(0, moved);
+  };
 }
 
 /** a change to the picks or to what you have: new steppers, row highlights, gather head and result; every other node stays */
@@ -1089,7 +1109,8 @@ function renderPicks(): void {
 /** everything the page is drawn from except the picks, as of the last full draw */
 let drawn = '';
 function render(): void {
-  const focus = focusKey();
+  const focus = focusKey(document.activeElement);
+  const putBack = holdPlace();
   closePopover();
   const key = JSON.stringify([{ ...state, picks: null, have: null }, pickerChoice]);
   if (key === drawn && state.biome !== null) renderPicks();
@@ -1106,6 +1127,7 @@ function render(): void {
   drawn = key;
   renderBadge();
   restoreFocus(focus);
+  putBack();
 }
 render();
 // shows the nav and hides the did-not-load notice (style.css), only once the page is drawn

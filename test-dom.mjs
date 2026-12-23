@@ -656,6 +656,35 @@ check('unticking a resource hides every dish that needs it, everywhere', () => {
   click(button('Clear', $('#gather')));
 });
 
+check('the control you use stays under the finger when a redraw changes what is above it', () => {
+  // no layout here, so stand in for one: every gather row above pushes a control 50 px down
+  const rect = HTMLElement.prototype.getBoundingClientRect;
+  const honey = () => $('input', $$('#resources label').find((l) => text($('.nm', l)) === 'Honey'));
+  const count = () => $$('#gather .list .row').length;
+  const full = count();
+  const moves = [];
+  window.innerHeight = 800;
+  window.scrollBy = (x, y) => moves.push(y);
+  HTMLElement.prototype.getBoundingClientRect = () => ({ top: 300 + 50 * (count() - full), left: 0 });
+  // Safari gives a clicked checkbox no focus: the click alone has to name it
+  active = null;
+  click(honey());
+  change(honey(), { checked: false });
+  const gone = full - count();
+  assert.ok(gone > 0, 'dishes with honey left the list');
+  assert.deepEqual(moves, [-50 * gone]);
+  honey().focus();
+  change(honey(), { checked: true });
+  assert.deepEqual(moves, [-50 * gone, 50 * gone]);
+  // scrolled away from it: the page must not jump after a control nobody sees
+  HTMLElement.prototype.getBoundingClientRect = () => ({ top: 9000 + 50 * (count() - full), left: 0 });
+  change(honey(), { checked: false });
+  change(honey(), { checked: true });
+  assert.equal(moves.length, 2);
+  HTMLElement.prototype.getBoundingClientRect = rect;
+  active = null;
+});
+
 // ---- feasts at Swamp ----------------------------------------------------------------------
 check('feasts: off by default, step by 10 portions, counted as feasts in the crafting order', () => {
   click($('#biome-control .primary'));
